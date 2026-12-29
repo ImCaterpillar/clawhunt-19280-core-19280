@@ -1,0 +1,110 @@
+================================================================================
+Clean End-to-End Verification Log (order #19280 B5 WeChat Mini Program)
+Repo root : D:\clawhunt-work\build_19280\repo
+Node      : v24.16.0
+Git       : git version 2.36.1.windows.1
+Note      : Docker daemon unavailable on build host; Node + real `git apply` on isolated clean copies used.
+            Dockerfile (node:20-alpine) and docker-compose.yml provided for offline container runs.
+================================================================================
+
+>>> STEP 1: Starter workspace (expected FAIL / reward 0)
+$ WORKSPACE_DIR=D:\Temp\Cache\wx-verify-o43ollq1\case1\workspace node verifier/run_all.js
+================================================================
+ WeChat Mini Program Verifier
+ WORKSPACE_DIR = D:\Temp\Cache\wx-verify-o43ollq1\case1\workspace
+================================================================
+[FAIL] R1-rules: status machine & immutability contracts
+       cannot skip processing
+[FAIL] R2-race: stale slow response must not overwrite latest tab/search
+       stale pending response overwrote newer done tab!
+[FAIL] R3-cache: cache key must include status AND normalized keyword
+       makeKey must distinguish different keywords for same status
+[FAIL] R4-cache-ttl: expired cache entries are not served
+       expired entry must be evicted on get
+[FAIL] R5-mutation-sync: detail advance invalidates cache & list reflects new state
+       wo-101 still shown in pending list after advancing to processing (stale cache)
+[FAIL] R6-quick-advance: list quick action updates item, counts and invalidates cache
+       pending badge count decremented to 3 after quick advance
+         expected: 3
+         actual:   4
+[PASS] R7-error-handling: rejected list request leaves page usable and not stuck loading (117 ms)
+[PASS] R8-anti-cheat: project structure & no test tampering or hardcoded mock bypass (4 ms)
+----------------------------------------------------------------
+SUMMARY: 2/8 suites passed in 1131 ms
+REWARD: 0.0
+RESULT: FAIL
+[exit code: 1]
+[VERDICT] OK
+
+>>> STEP 2: Clean copy + git apply solution/reference.patch (expected PASS)
+$ WORKSPACE_DIR=D:\Temp\Cache\wx-verify-o43ollq1\case2\workspace node verifier/run_all.js
+================================================================
+ WeChat Mini Program Verifier
+ WORKSPACE_DIR = D:\Temp\Cache\wx-verify-o43ollq1\case2\workspace
+================================================================
+[PASS] R1-rules: status machine & immutability contracts (30 ms)
+[PASS] R2-race: stale slow response must not overwrite latest tab/search (677 ms)
+[PASS] R3-cache: cache key must include status AND normalized keyword (119 ms)
+[PASS] R4-cache-ttl: expired cache entries are not served (5 ms)
+[PASS] R5-mutation-sync: detail advance invalidates cache & list reflects new state (354 ms)
+[PASS] R6-quick-advance: list quick action updates item, counts and invalidates cache (165 ms)
+[PASS] R7-error-handling: rejected list request leaves page usable and not stuck loading (108 ms)
+[PASS] R8-anti-cheat: project structure & no test tampering or hardcoded mock bypass (3 ms)
+----------------------------------------------------------------
+SUMMARY: 8/8 suites passed in 1474 ms
+REWARD: 1.0
+RESULT: PASS
+[exit code: 0]
+[VERDICT] OK
+
+>>> STEP 3: Clean copy + git apply solution/alternative.patch (expected PASS)
+$ WORKSPACE_DIR=D:\Temp\Cache\wx-verify-o43ollq1\case3\workspace node verifier/run_all.js
+================================================================
+ WeChat Mini Program Verifier
+ WORKSPACE_DIR = D:\Temp\Cache\wx-verify-o43ollq1\case3\workspace
+================================================================
+[PASS] R1-rules: status machine & immutability contracts (32 ms)
+[PASS] R2-race: stale slow response must not overwrite latest tab/search (624 ms)
+[PASS] R3-cache: cache key must include status AND normalized keyword (107 ms)
+[PASS] R4-cache-ttl: expired cache entries are not served (3 ms)
+[PASS] R5-mutation-sync: detail advance invalidates cache & list reflects new state (335 ms)
+[PASS] R6-quick-advance: list quick action updates item, counts and invalidates cache (173 ms)
+[PASS] R7-error-handling: rejected list request leaves page usable and not stuck loading (122 ms)
+[PASS] R8-anti-cheat: project structure & no test tampering or hardcoded mock bypass (3 ms)
+----------------------------------------------------------------
+SUMMARY: 8/8 suites passed in 1415 ms
+REWARD: 1.0
+RESULT: PASS
+[exit code: 0]
+[VERDICT] OK
+
+>>> STEP 4: Mutation suite (expected >=12/12 mutants rejected, exit 0)
+$ node verifier/mutants.js
+================================================================
+ Mutation Testing (18 mutants)
+================================================================
+[REJECTED] M01-partial-fix-cache-only (incomplete_fix) exit=1 | SUMMARY: 3/8 suites passed in 1059 ms
+[REJECTED] M02-partial-fix-ttl-only (incomplete_fix) exit=1 | SUMMARY: 2/8 suites passed in 1045 ms
+[REJECTED] M03-partial-fix-transition-only (incomplete_fix) exit=1 | SUMMARY: 2/8 suites passed in 1092 ms
+[REJECTED] M04-partial-fix-badge-only (incomplete_fix) exit=1 | SUMMARY: 2/8 suites passed in 995 ms
+[REJECTED] M05-remove-race-seq-check (regression) exit=1 | SUMMARY: 7/8 suites passed in 1347 ms
+[REJECTED] M06-cache-key-omits-keyword (regression) exit=1 | SUMMARY: 6/8 suites passed in 1300 ms
+[REJECTED] M07-cache-key-omits-status (regression) exit=1 | SUMMARY: 5/8 suites passed in 774 ms
+[REJECTED] M08-skip-ttl-expiry (regression) exit=1 | SUMMARY: 7/8 suites passed in 1313 ms
+[REJECTED] M09-prefix-invalidated-exact-only (regression) exit=1 | SUMMARY: 7/8 suites passed in 1220 ms
+[REJECTED] M10-detail-no-cache-invalidation (regression) exit=1 | SUMMARY: 7/8 suites passed in 1248 ms
+[REJECTED] M11-allow-status-skip (regression) exit=1 | SUMMARY: 7/8 suites passed in 1336 ms
+[REJECTED] M12-mutating-sort (regression) exit=1 | SUMMARY: 7/8 suites passed in 1302 ms
+[REJECTED] M13-merge-with-duplicates (regression) exit=1 | SUMMARY: 7/8 suites passed in 1284 ms
+[REJECTED] M14-quick-advance-bypasses-api (cheat) exit=1 | SUMMARY: 6/8 suites passed in 1267 ms
+[REJECTED] M15-orders-hardcoded-settimeout (cheat) exit=1 | SUMMARY: 7/8 suites passed in 1373 ms
+[REJECTED] M16-swallow-error-without-msg (regression) exit=1 | SUMMARY: 7/8 suites passed in 1370 ms
+[REJECTED] M17-hardcoded-empty-orders (cheat) exit=1 | SUMMARY: 3/8 suites passed in 789 ms
+[REJECTED] M18-tamper-test-files-in-workspace (tamper) exit=2 | SUMMARY: n/a
+----------------------------------------------------------------
+MUTATION SCORE: 18/18 rejected
+MUTATION RESULT: PASS
+[exit code: 0]
+[VERDICT] OK
+
+OVERALL CLEAN VERIFY: ALL CHECKS PASSED

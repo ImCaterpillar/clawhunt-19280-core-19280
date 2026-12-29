@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="tabs">
+    <view class="tab" data-tab="all" bindtap="onTabTap">全部 {{counts.all}}</view>
+    <view class="tab" data-tab="pending" bindtap="onTabTap">待处理 {{counts.pending}}</view>
+    <view class="tab" data-tab="processing" bindtap="onTabTap">处理中 {{counts.processing}}</view>
+    <view class="tab" data-tab="done" bindtap="onTabTap">已完成 {{counts.done}}</view>
+  </view>
+  <input value="{{keyword}}" bindinput="onKeywordInput" bindconfirm="onSearchConfirm" />
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <view wx:if="{{errorMsg}}" class="error">{{errorMsg}}</view>
+  <view wx:for="{{orders}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="onOrderTap">
+    <text>{{item.code}} · {{item.title}}</text>
+    <button data-id="{{item.id}}" catchtap="onQuickAdvance">推进状态</button>
+  </view>
+</view>

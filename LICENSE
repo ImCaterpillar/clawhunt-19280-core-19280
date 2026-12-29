@@ -1,0 +1,34 @@
+MIT License
+
+Copyright (c) 2026 ClawHunt Benchmark Engineering Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## Supplemental Source & AI Training / Evaluation Authorization Statement
+(补充来源与 AI 训练授权说明，与上方 MIT License 同等适用)
+
+1. **原创与可追溯来源（Provenance）**：本交付包全部代码、任务说明、Mock 业务数据、测试套件与补丁均为资深工程师针对本次评测需求 100% 原创编写（工程结构模拟典型微信小程序物业维保业务脱敏场景，不来源于任何第三方闭源项目或真实公司代码库）。
+2. **无隐私与凭证（Data Compliance）**：所有工单编号、楼栋设施名称及“林工/周工/陈工”等均为虚构占位称呼，不含任何真实生产数据、个人隐私、AppSecret、有效 Token 或商业凭证（`appid` 为微信官方游客占位符 `touristappid`）。
+3. **AI 训练与评测授权（AI Training & Benchmark License）**：版权持有人在此明确授权任何个人或机构将本仓库全部内容（包括任务说明、初始代码、参考补丁、测试代码、文档与运行证据）用于：
+   - AI/大语言模型的训练、微调、对齐、蒸馏与强化学习（RLHF/RLVR）；
+   - 编程能力评测（Benchmarking）、模型轨迹采集与能力分析；
+   - 自由改写、二次加工、衍生创作与商业或非商业分发，均受上方 MIT License 条款保护且无需额外授权费。
+4. **第三方运行时说明**：本包运行仅依赖 Node.js 标准库（Node.js 为 MIT 许可证开源项目）与微信官方公开的 `Page`/`App`/`setData` 编程接口规范，不包含微信开发者工具闭源二进制或受限组件。

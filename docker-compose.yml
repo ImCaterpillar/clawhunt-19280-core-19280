@@ -1,0 +1,16 @@
+services:
+  verify-starter:
+    build: .
+    network_mode: none
+  verify-reference:
+    build: .
+    network_mode: none
+    entrypoint: ["sh", "tools/docker_verify_patched.sh", "reference"]
+  verify-alternative:
+    build: .
+    network_mode: none
+    entrypoint: ["sh", "tools/docker_verify_patched.sh", "alternative"]
+  verify-mutants:
+    build: .
+    network_mode: none
+    entrypoint: ["node", "verifier/mutants.js"]

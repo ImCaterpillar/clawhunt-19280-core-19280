@@ -1,0 +1,12 @@
+{
+  "description": "Facility work-order WeChat mini program (benchmark starter)",
+  "miniprogramRoot": "miniprogram/",
+  "projectname": "facility-workorder",
+  "appid": "touristappid",
+  "setting": {
+    "es6": true,
+    "postcss": false,
+    "minified": false
+  },
+  "compileType": "miniprogram"
+}

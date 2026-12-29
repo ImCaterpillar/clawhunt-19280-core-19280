@@ -1,0 +1,212 @@
+--- a/workspace/miniprogram/pages/detail/detail.js
++++ b/workspace/miniprogram/pages/detail/detail.js
+@@ -52,6 +52,7 @@
+       targetStatus: target,
+       remark: this.data.remark
+     }).then((res) => {
++      this.cache.invalidatePrefix('orders:');
+       this.setData({ order: res.order, saving: false });
+       return res.order;
+     }).catch((err) => {
+@@ -69,6 +70,7 @@
+       targetStatus: order.status,
+       remark: this.data.remark
+     }).then((res) => {
++      this.cache.invalidatePrefix('orders:');
+       this.setData({ order: res.order, saving: false });
+       return res.order;
+     });
+--- a/workspace/miniprogram/pages/orders/orders.js
++++ b/workspace/miniprogram/pages/orders/orders.js
+@@ -16,7 +16,6 @@
+   },
+ 
+   onLoad() {
+-    const app = typeof getApp === 'function' ? getApp() : null;
+     this.cache = cache;
+     this.api = api;
+     this._loadSeq = 0;
+@@ -32,7 +31,10 @@
+   },
+ 
+   onPullDownRefresh() {
++    this.cache.invalidatePrefix('orders:');
+     return this.loadOrders({ force: true }).then(() => {
++      this.setData({ refreshing: false });
++    }).catch(() => {
+       this.setData({ refreshing: false });
+     });
+   },
+@@ -45,7 +47,7 @@
+   onKeywordInput(e) {
+     const kw = (e && e.detail && e.detail.value !== undefined) ? e.detail.value : '';
+     this.setData({ keyword: kw });
+-    return Promise.resolve();
++    return this.loadOrders();
+   },
+ 
+   onSearchConfirm() {
+@@ -63,17 +65,18 @@
+   },
+ 
+   buildCacheKey(status, keyword) {
+-    return cache.makeKey(status, keyword);
++    return this.cache.makeKey(status, keyword);
+   },
+ 
+   loadOrders(opts) {
+     const options = opts || {};
+     const status = this.data.activeTab || 'all';
+-    const keyword = this.data.keyword || '';
++    const keyword = rules.normalizeKeyword(this.data.keyword);
+     const key = this.buildCacheKey(status, keyword);
+     if (!options.force) {
+       const cached = this.cache.get(key);
+       if (cached) {
++        this._loadSeq += 1;
+         this.setData({
+           orders: cached.orders,
+           counts: cached.counts,
+@@ -84,21 +87,27 @@
+       }
+     }
+ 
++    const seq = ++this._loadSeq;
+     this.setData({ loading: true, errorMsg: '' });
+     return this.api.request('listOrders', { status: status, keyword: keyword, page: 1, pageSize: 50 }).then((res) => {
+       const filtered = res.list.filter((o) => rules.matchesQuery(o, status, keyword));
+-      const sorted = rules.sortOrders(filtered.slice());
+-      const payload = { orders: sorted, counts: rules.computeCounts(sorted) };
++      const sorted = rules.sortOrders(filtered);
++      const counts = res.counts || rules.computeCounts(sorted);
++      const payload = { orders: sorted, counts: counts };
+       this.cache.set(key, payload);
+-      this.setData({
+-        orders: sorted,
+-        counts: payload.counts,
+-        loading: false,
+-        errorMsg: ''
+-      });
++      if (seq === this._loadSeq) {
++        this.setData({
++          orders: sorted,
++          counts: counts,
++          loading: false,
++          errorMsg: ''
++        });
++      }
+       return sorted;
+     }).catch((err) => {
+-      this.setData({ loading: false, errorMsg: (err && err.message) || 'load failed' });
++      if (seq === this._loadSeq) {
++        this.setData({ loading: false, errorMsg: (err && err.message) || 'load failed' });
++      }
+       throw err;
+     });
+   },
+@@ -118,9 +127,8 @@
+     if (item.status === target) return Promise.resolve(item);
+     return this.api.request('transitionOrder', { id: id, targetStatus: target }).then((res) => {
+       const updated = res.order;
+-      const nextList = this.data.orders.map((o) => (o.id === id ? updated : o));
+-      this.setData({ orders: nextList });
+-      return updated;
++      this.cache.invalidatePrefix('orders:');
++      return this.loadOrders({ force: true }).then(() => updated);
+     });
+   }
+ });
+--- a/workspace/miniprogram/utils/orderCache.js
++++ b/workspace/miniprogram/utils/orderCache.js
+@@ -10,26 +10,34 @@
+ 
+   function makeKey(status, keyword) {
+     const s = status || 'all';
+-    return 'orders:' + s;
++    const kw = keyword == null ? '' : String(keyword).trim();
++    return 'orders:' + s + ':' + encodeURIComponent(kw);
+   }
+ 
+   function get(key) {
+     const entry = store.get(key);
+     if (!entry) return null;
++    if (entry.expiresAt <= now()) {
++      store.delete(key);
++      return null;
++    }
+     return entry.value;
+   }
+ 
+   function set(key, value, customTtl) {
+     store.set(key, {
+       value: value,
+-      expiresAt: now() + (customTtl || ttlMs)
++      expiresAt: now() + (customTtl !== undefined ? customTtl : ttlMs)
+     });
+   }
+ 
+   function invalidatePrefix(prefix) {
+-    if (!prefix) return;
++    if (!prefix) {
++      store.clear();
++      return;
++    }
+     for (const k of Array.from(store.keys())) {
+-      if (k === prefix) store.delete(k);
++      if (k.indexOf(prefix) === 0) store.delete(k);
+     }
+   }
+ 
+@@ -42,6 +50,7 @@
+   }
+ 
+   function recordMutation(order) {
++    invalidatePrefix('orders:');
+     return order;
+   }
+ 
+--- a/workspace/miniprogram/utils/orderRules.js
++++ b/workspace/miniprogram/utils/orderRules.js
+@@ -9,33 +9,32 @@
+ }
+ 
+ function canTransition(from, to) {
+-  return VALID_STATUS.indexOf(from) !== -1 && VALID_STATUS.indexOf(to) !== -1 && from !== to;
++  return (from === 'pending' && to === 'processing') || (from === 'processing' && to === 'done');
+ }
+ 
+ function normalizeKeyword(keyword) {
+-  return keyword == null ? '' : String(keyword);
++  return keyword == null ? '' : String(keyword).trim();
+ }
+ 
+ function matchesQuery(order, status, keyword) {
+   if (status && status !== 'all' && order.status !== status) return false;
+-  const kw = normalizeKeyword(keyword);
++  const kw = normalizeKeyword(keyword).toLowerCase();
+   if (!kw) return true;
+-  return String(order.code).indexOf(kw) !== -1 || String(order.title).indexOf(kw) !== -1;
++  return String(order.code).toLowerCase().indexOf(kw) !== -1 || String(order.title).toLowerCase().indexOf(kw) !== -1;
+ }
+ 
+ function sortOrders(list) {
+-  return list.sort((a, b) => {
++  return (list || []).slice().sort((a, b) => {
+     if (a.priority !== b.priority) return a.priority - b.priority;
+     return String(b.createdAt).localeCompare(String(a.createdAt));
+   });
+ }
+ 
+ function mergeById(existing, incoming) {
+-  const out = existing || [];
+-  (incoming || []).forEach((item) => {
+-    out.push(item);
+-  });
+-  return out;
++  const map = new Map();
++  (existing || []).forEach((item) => map.set(item.id, item));
++  (incoming || []).forEach((item) => map.set(item.id, item));
++  return Array.from(map.values());
+ }
+ 
+ function computeCounts(orders) {

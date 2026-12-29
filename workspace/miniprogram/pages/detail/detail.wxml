@@ -1,0 +1,7 @@
+<view class="detail" wx:if="{{order}}">
+  <text>{{order.code}} {{order.title}}</text>
+  <text>状态：{{order.status}}</text>
+  <textarea value="{{remark}}" bindinput="onRemarkInput" />
+  <button bindtap="advanceStatus">推进工单</button>
+  <button bindtap="submitRemark">保存备注</button>
+</view>

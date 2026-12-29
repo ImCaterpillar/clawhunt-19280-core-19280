@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "pages/orders/orders",
+    "pages/detail/detail"
+  ],
+  "window": {
+    "navigationBarTitleText": "维保工单",
+    "backgroundColor": "#f5f6fa"
+  }
+}
