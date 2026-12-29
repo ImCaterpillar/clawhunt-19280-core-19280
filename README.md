@@ -2,6 +2,32 @@
 
 本仓库是一道完整的「微信小程序 · 功能开发」专家级工程评测题（Benchmark Package），全部代码 100% 自研原创，MIT License 授权（含 AI 模型训练与评测授权，见 [LICENSE](LICENSE)）。
 
+## 0. 最快一键干净复现（跨平台，零第三方依赖，约 25 秒）
+
+克隆本仓库后，在仓库根目录直接运行（Windows / macOS / Linux 通用）：
+```bash
+python tools/run_all_checks.py
+```
+该脚本仅使用 Python 标准库，自动在系统临时目录创建 3 个互相隔离的干净副本并执行以下全部验收，**绝不修改仓库原目录**：
+1. 复制初始 `workspace/` 到新临时目录并 `git init` → 设置 `WORKSPACE_DIR` 调用 `node verifier/run_all.js` → 实测返回 **退出码 1（REWARD: 0.0）**；
+2. 另建干净临时副本执行真实 `git apply solution/reference.patch`（git 标准 unified diff，`a/workspace/...` 相对路径）→ `WORKSPACE_DIR` 指向该副本运行 verifier → **退出码 0（8/8 PASS, REWARD: 1.0）**；
+3. 另建干净临时副本执行真实 `git apply solution/alternative.patch` → **退出码 0（8/8 PASS, REWARD: 1.0）**；
+4. 执行 `node verifier/mutants.js` → 在临时隔离目录中依次生成 **18 个独立变异体**（半成品修复、回归、绕过接口作弊、硬编码、篡改测试）并逐个运行 `run_all.js` → **18/18 全部返回非零被拒绝，脚本退出码 0**。
+
+以上 4 步全部原始终端输出自动写入仓库内 `evidence/clean_verify.log`，与仓库附带的 `evidence/01_starter_fail.png`、`02_reference_alternative_pass.png`、`03_mutants_rejected.png` 三张 PIL 渲染真实日志截图一一对应，任何人 clone 后重跑脚本均可逐字节比对相同的 PASS/FAIL/REJECTED 结果（仅耗时毫秒数随机器波动）。
+
+如需手动单步验证（相对路径无歧义写法）：
+```bash
+# 初始代码直接失败（退出码 1）
+node verifier/run_all.js
+
+# 干净副本打参考解补丁后通过（退出码 0）
+python -c "import shutil,subprocess,tempfile,os; d=tempfile.mkdtemp(); shutil.copytree('workspace',d+'/workspace'); subprocess.run(['git','init','-q'],cwd=d,check=True); subprocess.run(['git','apply',os.path.abspath('solution/reference.patch')],cwd=d,check=True); env=dict(os.environ,WORKSPACE_DIR=d+'/workspace'); sys.exit(subprocess.run(['node','verifier/run_all.js'],env=env).returncode)" 2>/dev/null || node -e "const fs=require('fs'),os=require('os'),p=require('path'),c=require('child_process');const d=fs.mkdtempSync(p.join(os.tmpdir(),'wxref-'));fs.cpSync('workspace',p.join(d,'workspace'),{recursive:true});c.execSync('git init -q',{cwd:d});c.execSync('git apply '+JSON.stringify(p.resolve('solution/reference.patch')),{cwd:d});process.exit(c.spawnSync(process.execPath,['verifier/run_all.js'],{stdio:'inherit',env:{...process.env,WORKSPACE_DIR:p.join(d,'workspace')}}).status)"
+
+# 运行 18 个变异体测试（退出码 0 代表 18/18 全部被拒绝）
+node verifier/mutants.js
+```
+
 ## 1. 交付物清单与验收标准映射
 
 | 验收标准 | 交付文件 / 目录 | 验证命令 |
@@ -47,10 +73,7 @@
 # 1) 初始 workspace 直接跑 verifier（预期 FAIL，退出码 1，reward=0.0）
 node verifier/run_all.js
 
-# 2) 打参考解补丁到干净副本并验证（预期 8/8 PASS，退出码 0，reward=1.0）
-mkdir -p /tmp/ref_run && cp -r workspace /tmp/ref_run/workspace
-(cd /tmp/ref_run && git init -q && git apply "$(pwd)/solution/reference.patch" 2>/dev/null || git apply "$OLDPWD/solution/reference.patch")
-WORKSPACE_DIR=/tmp/ref_run/workspace node verifier/run_all.js
+# 2) 打参考解补丁到干净副本并验证（推荐直接使用上方 python tools/run_all_checks.py 自动完成）
 
 # 3) 第二参考解（alternative.patch）同理可跑通
 # 4) 运行变异体测试（18/18 全部拒绝）
